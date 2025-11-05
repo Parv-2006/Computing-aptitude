@@ -1,0 +1,442 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <limits>
+using namespace std;
+
+// ============================
+// Employee Class
+// ============================
+class Employee {
+private:
+    int id;
+    string name;
+    string position;
+    double basicSalary;
+    double allowances;
+    int attendanceDays;
+    int totalWorkingDays;
+
+public:
+    // Constructors
+    Employee() : id(0), basicSalary(0), allowances(0), attendanceDays(0), totalWorkingDays(0) {}
+
+    Employee(int empId, string empName, string empPosition, double salary, double empAllowances)
+        : id(empId), name(empName), position(empPosition), basicSalary(salary),
+          allowances(empAllowances), attendanceDays(0), totalWorkingDays(0) {}
+
+    // Getters
+    int getId() const { return id; }
+    string getName() const { return name; }
+    string getPosition() const { return position; }
+    double getBasicSalary() const { return basicSalary; }
+    double getAllowances() const { return allowances; }
+    int getAttendanceDays() const { return attendanceDays; }
+    int getTotalWorkingDays() const { return totalWorkingDays; }
+
+    // Setters
+    void setAttendance(int days) {
+        if (days >= 0 && days <= 31) {
+            attendanceDays = days;
+            totalWorkingDays = 22; // Standard working days per month
+        }
+    }
+
+    void markAttendance(bool present) {
+        if (present) attendanceDays++;
+        totalWorkingDays++;
+    }
+
+    // Salary Calculations
+    double calculateAttendanceBonus() const {
+        if (totalWorkingDays == 0) return 0;
+        double rate = (double)attendanceDays / totalWorkingDays;
+        if (rate >= 0.95) return basicSalary * 0.05;
+        else if (rate >= 0.90) return basicSalary * 0.02;
+        return 0;
+    }
+
+    double calculateGrossSalary() const {
+        return basicSalary + allowances + calculateAttendanceBonus();
+    }
+
+    double calculateTax() const {
+        double gross = calculateGrossSalary();
+        double tax = 0;
+
+        // Progressive tax calculation
+        if (gross > 50000) {
+            tax += (gross - 50000) * 0.30;
+            gross = 50000;
+        }
+        if (gross > 25000) {
+            tax += (gross - 25000) * 0.20;
+            gross = 25000;
+        }
+        if (gross > 10000) {
+            tax += (gross - 10000) * 0.10;
+        }
+        return tax;
+    }
+
+    double calculateNetSalary() const {
+        return calculateGrossSalary() - calculateTax();
+    }
+
+    // Display Methods
+    void displayInfo() const {
+        cout << "\n=== Employee Information ===\n";
+        cout << "ID: " << id << endl;
+        cout << "Name: " << name << endl;
+        cout << "Position: " << position << endl;
+        cout << "Basic Salary: $" << fixed << setprecision(2) << basicSalary << endl;
+        cout << "Allowances: $" << allowances << endl;
+        cout << "Attendance: " << attendanceDays << "/" << totalWorkingDays << " days\n";
+    }
+
+    void displaySalarySlip() const {
+        cout << "\n=== Salary Slip ===\n";
+        cout << "Employee ID: " << id << endl;
+        cout << "Name: " << name << endl;
+        cout << "Position: " << position << endl;
+        cout << "----------------------------------------\n";
+        cout << "Basic Salary: $" << setw(10) << basicSalary << endl;
+        cout << "Allowances:   $" << setw(10) << allowances << endl;
+        cout << "Attendance Bonus: $" << setw(7) << calculateAttendanceBonus() << endl;
+        cout << "Gross Salary: $" << setw(9) << calculateGrossSalary() << endl;
+        cout << "Tax Deducted: $" << setw(9) << calculateTax() << endl;
+        cout << "----------------------------------------\n";
+        cout << "Net Salary:   $" << setw(9) << calculateNetSalary() << endl;
+    }
+};
+
+// ============================
+// Payroll System Class
+// ============================
+class PayrollSystem {
+private:
+    vector<Employee> employees;
+    int nextEmployeeId;
+
+public:
+    PayrollSystem() : nextEmployeeId(1) {
+        addSampleData();
+    }
+
+    // Sample Data
+    void addSampleData() {
+        employees.push_back(Employee(nextEmployeeId++, "John Smith", "Manager", 5000.0, 1000.0));
+        employees.push_back(Employee(nextEmployeeId++, "Jane Doe", "Developer", 4000.0, 800.0));
+        employees.push_back(Employee(nextEmployeeId++, "Mike Johnson", "Analyst", 3500.0, 500.0));
+
+        employees[0].setAttendance(20);
+        employees[1].setAttendance(18);
+        employees[2].setAttendance(22);
+    }
+
+    // Employee Management
+    void addEmployee() {
+        string name, position;
+        double salary, allowances;
+
+        cout << "\n=== Add New Employee ===\n";
+        cout << "Employee ID: " << nextEmployeeId << endl;
+        cin.ignore();
+
+        cout << "Enter Name: ";
+        getline(cin, name);
+        cout << "Enter Position: ";
+        getline(cin, position);
+
+        cout << "Enter Basic Salary: $";
+        while (!(cin >> salary) || salary < 0) {
+            cout << "Invalid input. Enter again: $";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        }
+
+        cout << "Enter Allowances: $";
+        while (!(cin >> allowances) || allowances < 0) {
+            cout << "Invalid input. Enter again: $";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        }
+
+        employees.push_back(Employee(nextEmployeeId++, name, position, salary, allowances));
+        cout << "Employee added successfully!\n";
+    }
+
+    void removeEmployee() {
+        if (employees.empty()) {
+            cout << "No employees to remove!\n";
+            return;
+        }
+
+        int id;
+        cout << "Enter Employee ID to remove: ";
+        cin >> id;
+
+        for (auto it = employees.begin(); it != employees.end(); ++it) {
+            if (it->getId() == id) {
+                employees.erase(it);
+                cout << "Employee removed successfully!\n";
+                return;
+            }
+        }
+        cout << "Employee not found!\n";
+    }
+
+    void updateEmployee() {
+        if (employees.empty()) {
+            cout << "No employees to update!\n";
+            return;
+        }
+
+        int id;
+        cout << "Enter Employee ID to update: ";
+        cin >> id;
+
+        Employee* emp = findEmployee(id);
+        if (!emp) {
+            cout << "Employee not found!\n";
+            return;
+        }
+
+        string name, position;
+        double salary, allowances;
+        cin.ignore();
+
+        cout << "Enter new Name (current: " << emp->getName() << "): ";
+        getline(cin, name);
+        cout << "Enter new Position (current: " << emp->getPosition() << "): ";
+        getline(cin, position);
+        cout << "Enter new Basic Salary: $";
+        cin >> salary;
+        cout << "Enter new Allowances: $";
+        cin >> allowances;
+
+        *emp = Employee(emp->getId(),
+                        name.empty() ? emp->getName() : name,
+                        position.empty() ? emp->getPosition() : position,
+                        salary == 0 ? emp->getBasicSalary() : salary,
+                        allowances == 0 ? emp->getAllowances() : allowances);
+
+        cout << "Employee updated successfully!\n";
+    }
+
+    void displayAllEmployees() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        cout << "\n=== All Employees ===\n";
+        for (const auto& emp : employees) emp.displayInfo();
+    }
+
+    // Attendance
+    void markAttendance() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        int id;
+        char present;
+        cout << "Enter Employee ID: ";
+        cin >> id;
+
+        Employee* emp = findEmployee(id);
+        if (!emp) {
+            cout << "Employee not found!\n";
+            return;
+        }
+
+        cout << "Is employee present today? (y/n): ";
+        cin >> present;
+        emp->markAttendance(tolower(present) == 'y');
+        cout << "Attendance marked successfully!\n";
+    }
+
+    void updateAttendance() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        int id, days;
+        cout << "Enter Employee ID: ";
+        cin >> id;
+
+        Employee* emp = findEmployee(id);
+        if (!emp) {
+            cout << "Employee not found!\n";
+            return;
+        }
+
+        cout << "Enter number of days present: ";
+        cin >> days;
+        emp->setAttendance(days);
+        cout << "Attendance updated successfully!\n";
+    }
+
+    // Reports
+    void generateSalarySlip() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        int id;
+        cout << "Enter Employee ID: ";
+        cin >> id;
+
+        Employee* emp = findEmployee(id);
+        if (emp) emp->displaySalarySlip();
+        else cout << "Employee not found!\n";
+    }
+
+    void generatePayrollReport() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        cout << "\n=== Payroll Report ===\n";
+        cout << "==================================================================\n";
+        cout << setw(5) << "ID" << setw(15) << "Name" << setw(12) << "Gross"
+             << setw(10) << "Tax" << setw(12) << "Net" << endl;
+        cout << "==================================================================\n";
+
+        double totalGross = 0, totalTax = 0, totalNet = 0;
+        for (const auto& emp : employees) {
+            double gross = emp.calculateGrossSalary();
+            double tax = emp.calculateTax();
+            double net = emp.calculateNetSalary();
+
+            cout << setw(5) << emp.getId() << setw(15) << emp.getName().substr(0, 12)
+                 << setw(12) << fixed << setprecision(2) << gross
+                 << setw(10) << tax << setw(12) << net << endl;
+
+            totalGross += gross;
+            totalTax += tax;
+            totalNet += net;
+        }
+
+        cout << "==================================================================\n";
+        cout << setw(32) << "Total:" << setw(12) << totalGross
+             << setw(10) << totalTax << setw(12) << totalNet << endl;
+    }
+
+    void generateTaxReport() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        cout << "\n=== Tax Report ===\n";
+        cout << "==============================================\n";
+        cout << setw(5) << "ID" << setw(15) << "Name"
+             << setw(15) << "Taxable Income" << setw(12) << "Tax" << endl;
+        cout << "==============================================\n";
+
+        for (const auto& emp : employees) {
+            cout << setw(5) << emp.getId()
+                 << setw(15) << emp.getName().substr(0, 12)
+                 << setw(15) << fixed << setprecision(2) << emp.calculateGrossSalary()
+                 << setw(12) << emp.calculateTax() << endl;
+        }
+        cout << "==============================================\n";
+    }
+
+    void generateAttendanceReport() {
+        if (employees.empty()) {
+            cout << "No employees found!\n";
+            return;
+        }
+
+        cout << "\n=== Attendance Report ===\n";
+        cout << "=================================================\n";
+        cout << setw(5) << "ID" << setw(15) << "Name"
+             << setw(10) << "Present" << setw(10) << "Total"
+             << setw(12) << "Rate" << endl;
+        cout << "=================================================\n";
+
+        for (const auto& emp : employees) {
+            double rate = emp.getTotalWorkingDays() > 0
+                          ? (double)emp.getAttendanceDays() / emp.getTotalWorkingDays() * 100
+                          : 0;
+            cout << setw(5) << emp.getId()
+                 << setw(15) << emp.getName().substr(0, 12)
+                 << setw(10) << emp.getAttendanceDays()
+                 << setw(10) << emp.getTotalWorkingDays()
+                 << setw(10) << fixed << setprecision(1) << rate << "%\n";
+        }
+        cout << "=================================================\n";
+    }
+
+    // Utility
+    Employee* findEmployee(int id) {
+        for (auto& emp : employees)
+            if (emp.getId() == id) return &emp;
+        return nullptr;
+    }
+
+    // Menu
+    void showMenu() {
+        int choice;
+        do {
+            cout << "\n=== Employee Payroll Management System ===\n";
+            cout << "1. Add Employee\n";
+            cout << "2. Remove Employee\n";
+            cout << "3. Update Employee\n";
+            cout << "4. Display All Employees\n";
+            cout << "5. Mark Attendance\n";
+            cout << "6. Update Attendance\n";
+            cout << "7. Generate Salary Slip\n";
+            cout << "8. Generate Payroll Report\n";
+            cout << "9. Generate Tax Report\n";
+            cout << "10. Generate Attendance Report\n";
+            cout << "0. Exit\n";
+            cout << "Enter your choice: ";
+            cin >> choice;
+
+            switch (choice) {
+                case 1: addEmployee(); break;
+                case 2: removeEmployee(); break;
+                case 3: updateEmployee(); break;
+                case 4: displayAllEmployees(); break;
+                case 5: markAttendance(); break;
+                case 6: updateAttendance(); break;
+                case 7: generateSalarySlip(); break;
+                case 8: generatePayrollReport(); break;
+                case 9: generateTaxReport(); break;
+                case 10: generateAttendanceReport(); break;
+                case 0: cout << "Thank you for using Payroll System!\n"; break;
+                default: cout << "Invalid choice! Try again.\n";
+            }
+        } while (choice != 0);
+    }
+};
+
+// ============================
+// Main Function
+// ============================
+int main() {
+    cout << "==========================================\n";
+    cout << "   Employee Payroll Management System\n";
+    cout << "==========================================\n";
+    cout << "Features:\n";
+    cout << "- Employee Management\n";
+    cout << "- Attendance Tracking\n";
+    cout << "- Tax Calculation\n";
+    cout << "- Salary Processing\n";
+    cout << "- Comprehensive Reporting\n";
+    cout << "==========================================\n";
+
+    PayrollSystem payrollSystem;
+    payrollSystem.showMenu();
+
+    return 0;
+}
